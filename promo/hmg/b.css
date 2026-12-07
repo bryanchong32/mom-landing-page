@@ -33,6 +33,8 @@
 .bh__voice .q__msgs { margin-top: 8px; }
 .bh__voice .q__msg { font-size: 15px; line-height: 1.5; }
 .voices__legal.bh__legal { margin-top: 5px; font-size: 12px; line-height: 1.4; }
+/* Cap. 231: the not-a-registered-medicine line, on the cream below the teal band */
+.bh__disc { margin-top: 6px; font-size: 12px; line-height: 1.5; color: var(--mute); }
 
 /* the box lineup, small, and the compact picker */
 .bh__buy { width: 100%; }
