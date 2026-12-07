@@ -36,8 +36,8 @@
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    // price_mode: d11 while nginx marks the page data-offer="d11" (the 雙11 prices show), else normal
-    gtag('config', 'G-GYFB8NWCDH', { price_mode: document.documentElement.getAttribute('data-offer') === 'd11' ? 'd11' : 'normal' });
+    // price_mode: the promo nginx names in <html data-offer="…"> (nginx-offers.conf, e.g. d11), else normal
+    gtag('config', 'G-GYFB8NWCDH', { price_mode: document.documentElement.getAttribute('data-offer') || 'normal' });
   </script>
 
   <!-- Meta Pixel -->
@@ -1329,6 +1329,6 @@
     </div>
   </div>
 
-  <script src="js/main.js?v=7"></script>
+  <script src="js/main.js?v=8"></script>
 </body>
 </html>

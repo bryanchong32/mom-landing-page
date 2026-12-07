@@ -34,36 +34,56 @@
   /* -----------------------------------------------------------------
      1. Plan picker
      ----------------------------------------------------------------- */
-  // d11: the 雙11 price of the 6/3 packs (1樽 has none). nginx marks <html data-offer="d11">
-  // while the sale runs; css/d11.css then shows the 雙11 words, so every text below is written
-  // both ways (dual) and this file never decides which words show. Only the tracked basket
-  // value (data-value on the buy links) follows the attribute here.
+  // offers: each promo's words and basket value for a pack, by promo id (nginx-offers.conf); a
+  // pack without an entry keeps its normal words in that promo (1樽 has no 雙11 price). nginx
+  // marks <html data-offer="<id>"> while a promo runs and css/<id>.css then shows that promo's
+  // words, so every text below is written once per promo (allWords) and this file never decides
+  // which words show. Only the tracked basket value (data-value on the buy links) follows the
+  // attribute here. A new promo with new prices = one more entry under offers here (and its word
+  // pairs in the HTML); no code changes.
   var PLANS = {
     '6': { path: '6hmg', checkout: '6box', value: 3000, label: '購買完整療程 · HK$3,000',
            plan: '完整療程 · 6樽', price: 'HK$3,000 · 每日 HK$16.7', nudge: '',
-           d11: { value: 2778, label: '購買完整療程 · HK$2,778', price: 'HK$2,778 · 每日 HK$15.4' } },
+           offers: {
+             d11: { value: 2778, label: '購買完整療程 · HK$2,778', price: 'HK$2,778 · 每日 HK$15.4' } } },
     '3': { path: '3hmg', checkout: '3box', value: 1650, label: '購買基本配套 · HK$1,650',
            plan: '基本配套 · 3樽', price: 'HK$1,650 · 每日 HK$18.3',
            nudge: '加 HK$1,350 多 3 樽，|涵蓋整段 4–6 個月累積期。',
-           d11: { value: 1539, label: '購買基本配套 · HK$1,539', price: 'HK$1,539 · 每日 HK$17.1',
-                  nudge: '加 HK$1,239 多 3 樽，|涵蓋整段 4–6 個月累積期。' } },
+           offers: {
+             d11: { value: 1539, label: '購買基本配套 · HK$1,539', price: 'HK$1,539 · 每日 HK$17.1',
+                    nudge: '加 HK$1,239 多 3 樽，|涵蓋整段 4–6 個月累積期。' } } },
     // 1樽: names the symptoms (the owner's call, 2 Oct, risk accepted) and links to the 4–6 month chart
     '1': { path: '1hmg', checkout: '1box', value: 700, label: '購買 1樽 · HK$700',
            plan: '1樽 · 30日', price: 'HK$700 · 每日 HK$23.3', why: true,
            nudge: '1樽只夠 30 日。|想改善三高、手腳麻痺，|建議選擇 3樽或 6樽配套。' }
   };
-  var d11On = document.documentElement.getAttribute('data-offer') === 'd11';
+  var OFFER = document.documentElement.getAttribute('data-offer') || '';
+  function offerOf(p) {                // the running promo's words and value for pack p, or {}
+    return p.offers && OFFER && Object.prototype.hasOwnProperty.call(p.offers, OFFER) ? p.offers[OFFER] : {};
+  }
 
-  // Writes `fill` (a function that fills one element with words) into el once, or, when the
-  // 雙11 words differ, twice: <span class="d11-n">normal</span><span class="d11-y" hidden>雙11</span>
-  // (the same markup the HTML ships, so the first call on load changes nothing on screen)
-  function dual(el, normal, sale, fill) {
+  // Writes the text p[key] into el with `fill` (a function that fills one element with words):
+  // once, or, when promos' words differ, once per promo:
+  //   <span class="d11-n">normal</span><span class="d11-y" hidden>雙11</span>
+  // (the normal span carries one <id>-n class per promo that replaces it; the same markup the
+  // HTML ships, so the first call on load changes nothing on screen)
+  function allWords(el, p, key, fill) {
+    var normal = p[key], offers = p.offers || {}, ids = [];
+    Object.keys(offers).forEach(function (id) {
+      if (offers[id][key] && offers[id][key] !== normal) ids.push(id);
+    });
     el.textContent = '';
-    if (!sale || sale === normal) { fill(el, normal); return; }
-    var n = document.createElement('span'), y = document.createElement('span');
-    n.className = 'd11-n'; y.className = 'd11-y'; y.hidden = true;
-    fill(n, normal); fill(y, sale);
-    el.appendChild(n); el.appendChild(y);
+    if (!ids.length) { fill(el, normal); return; }
+    var n = document.createElement('span');
+    n.className = ids.map(function (id) { return id + '-n'; }).join(' ');
+    fill(n, normal);
+    el.appendChild(n);
+    ids.forEach(function (id) {
+      var y = document.createElement('span');
+      y.className = id + '-y'; y.hidden = true;
+      fill(y, offers[id][key]);
+      el.appendChild(y);
+    });
   }
   function words(el, s) { el.textContent = s; }
   // one span per phrase (split at |): lines break between phrases, never inside a word like 穩定水平
@@ -76,7 +96,7 @@
   function applyPlan(key, snapAll) {
     var p = PLANS[key];
     if (!p) return;
-    var sale = p.d11 || {};          // the 雙11 words and value (none for 1樽)
+    var sale = offerOf(p);           // the running promo's value for this pack (none: normal)
 
     each(document.querySelectorAll('[data-plans] input[type="radio"]'), function (r) {
       r.checked = (r.value === key);
@@ -91,9 +111,9 @@
         a.href = url.toString();
       } catch (e) { /* leave the link as it was */ }
       a.setAttribute('data-checkout', p.checkout);
-      a.setAttribute('data-value', String(d11On && sale.value ? sale.value : p.value));
+      a.setAttribute('data-value', String(sale.value || p.value));
       var label = a.querySelector('[data-buy-label]');
-      if (label) dual(label, p.label, sale.label, words);
+      if (label) allWords(label, p, 'label', words);
     });
 
     each(document.querySelectorAll('[data-boxes]'), function (b) { b.setAttribute('data-n', key); });
@@ -106,8 +126,8 @@
     var sp = document.querySelector('[data-sticky-plan]');
     var sr = document.querySelector('[data-sticky-price]');
     if (sp) sp.textContent = p.plan;
-    if (sr) dual(sr, p.price, sale.price, words);
-    // the sticky bar's 雙11價 chip (css/d11.css) shows for the 6/3 packs only
+    if (sr) allWords(sr, p, 'price', words);
+    // a promo's sticky-bar chip keys on this (雙11價 in css/d11.css: the 6/3 packs only)
     if (sp && sp.parentNode) sp.parentNode.setAttribute('data-n', key);
 
     // The upgrade note opens and folds with a CSS transition (.is-open); while it folds
@@ -128,7 +148,7 @@
     }
     each(notes, function (n) {
       if (p.nudge) {                                     // folding away (6樽), the link stays with its words
-        dual(n.querySelector('[data-nudge-text]'), p.nudge, sale.nudge, phrases);
+        allWords(n.querySelector('[data-nudge-text]'), p, 'nudge', phrases);
         var why = n.querySelector('[data-nudge-why]');
         if (why) why.hidden = !p.why;
       }

@@ -6,7 +6,7 @@
    gold ticket + stamp on the 3/6 price cards.
 
    Switch: the SERVER decides. nginx adds data-offer="d11" to <html> while the sale runs
-   (26 Oct 00:00 - 16 Nov 23:59:59 HKT, nginx-d11.conf) or for ?d11=<preview token>.
+   (26 Oct 00:00 - 16 Nov 23:59:59 HKT, the d11 window in nginx-offers.conf) or a preview.
    Every rule below sits under html[data-offer="d11"] (apart from the [hidden] guard that keeps
    the 雙11 pieces hidden), so without it this file changes nothing on screen. The pages carry
    both sets of words:

@@ -272,13 +272,16 @@
   var hmgMeta = document.querySelector('meta[name="hmg-variant"]');
   var hmgVariant = hmgMeta && /^[ab]$/.test(hmgMeta.getAttribute('content')) ? hmgMeta.getAttribute('content') : '';
 
-  // 雙11 (Double 11) sale: nginx adds data-offer="d11" to <html> while it runs (css/d11.css shows
-  // the 雙11 prices from it). Here it only sets the tracked basket value (data-d11-value on the
-  // 3/6 pack links becomes their data-value) and tags the measurements price_mode d11 / normal.
-  var priceMode = document.documentElement.getAttribute('data-offer') === 'd11' ? 'd11' : 'normal';
-  if (priceMode === 'd11') {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-d11-value]'), function (el) {
-      el.setAttribute('data-value', el.getAttribute('data-d11-value'));
+  // Offer switch: nginx adds data-offer="<promo id>" to <html> while a promo runs (nginx-offers.conf;
+  // css/<id>.css shows the promo's prices from it, e.g. css/d11.css for 雙11). Here it only sets the
+  // tracked basket value (data-<id>-value on a pack link becomes its data-value) and tags the
+  // measurements price_mode <id>, or normal when no promo runs.
+  var priceMode = document.documentElement.getAttribute('data-offer') || 'normal';
+  // ids are lowercase letters and digits (tools/offers.py); checking that first keeps a stray value
+  // from breaking the selector, which would stop the checkout tagging below
+  if (priceMode !== 'normal' && /^[a-z][a-z0-9]*$/.test(priceMode)) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-' + priceMode + '-value]'), function (el) {
+      el.setAttribute('data-value', el.getAttribute('data-' + priceMode + '-value'));
     });
   }
   if (typeof window.clarity === 'function') window.clarity('set', 'price_mode', priceMode);
