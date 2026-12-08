@@ -52,10 +52,11 @@
            offers: {
              d11: { value: 1539, label: '購買基本配套 · HK$1,539', price: 'HK$1,539 · 每日 HK$17.1',
                     nudge: '加 HK$1,239 多 3 樽，|涵蓋整段 4–6 個月累積期。' } } },
-    // 1樽: names the symptoms (the owner's call, 2 Oct, risk accepted) and links to the 4–6 month chart
+    // 1樽: names the symptoms (the owner's call, 2 Oct, risk accepted; 8 Dec: blood sugar dropped, 三高 →
+    // 血壓、膽固醇) and links to the 4–6 month chart
     '1': { path: '1hmg', checkout: '1box', value: 700, label: '購買 1樽 · HK$700',
            plan: '1樽 · 30日', price: 'HK$700 · 每日 HK$23.3', why: true,
-           nudge: '1樽只夠 30 日。|想改善三高、手腳麻痺，|建議選擇 3樽或 6樽配套。' }
+           nudge: '1樽只夠 30 日。|想改善血壓、膽固醇、|手腳麻痺，|建議選擇 3樽或 6樽配套。' }
   };
   var OFFER = document.documentElement.getAttribute('data-offer') || '';
   function offerOf(p) {                // the running promo's words and value for pack p, or {}
